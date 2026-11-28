@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejador de Recursos e Pacotes — Poke Sigma</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy-dark: #1e293b;
+      --indigo-med: #334155;
+      --teal-accent: #0f766e;
+      --teal-hover: #115e59;
+      --soft-bg: #f8fafc;
+      --input-bg: #eff6ff;
+      --input-border: #93c5fd;
+      --summary-bg: #f1f5f9;
+      --border-color: #cbd5e1;
+      --dark-border: #475569;
+      --reais-bg: #dcfce7;
+      --reais-border: #86efac;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Calibri, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #eef2f6;
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .banner {
+      background-color: var(--navy-dark);
+      color: #ffffff;
+      padding: 18px 24px;
+      text-align: center;
+    }
+
+    .banner h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.4px;
+    }
+
+    .subbanner {
+      background-color: var(--indigo-med);
+      color: #e2e8f0;
+      padding: 9px 20px;
+      text-align: center;
+      font-size: 13px;
+      font-style: italic;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-reset {
+      background-color: #ffffff;
+      color: var(--navy-dark);
+      border: none;
+      border-radius: 5px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-style: normal;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-reset:hover {
+      background-color: #e2e8f0;
+    }
+
+    .btn-reset:active {
+      transform: scale(0.98);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 22px;
+      padding: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .categories-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-card {
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .section-header {
+      background-color: var(--indigo-med);
+      color: #ffffff;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-add-row {
+      background-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-add-row:hover {
+      background-color: rgba(255, 255, 255, 0.28);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background-color: #e2e8f0;
+      color: var(--navy-dark);
+      font-weight: 700;
+      padding: 8px 10px;
+      border-top: 2px solid var(--dark-border);
+      border-bottom: 2px solid var(--dark-border);
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      text-align: center;
+    }
+
+    thead th.left {
+      text-align: left;
+    }
+
+    tbody tr:nth-child(even) td.calc-cell {
+      background-color: var(--soft-bg);
+    }
+
+    tbody tr:nth-child(odd) td.calc-cell {
+      background-color: #ffffff;
+    }
+
+    tbody td {
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    select.item-select,
+    input.qty-input,
+    input.rate-input {
+      width: 100%;
+      background-color: var(--input-bg);
+      color: #1d4ed8;
+      font-weight: 700;
+      font-family: inherit;
+      font-size: 13px;
+      border: 1px solid var(--input-border);
+      border-radius: 4px;
+      padding: 5px 7px;
+      outline: none;
+    }
+
+    select.item-select:focus,
+    input.qty-input:focus,
+    input.rate-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+    }
+
+    input.qty-input {
+      text-align: center;
+    }
+
+    input.rate-input {
+      text-align: right;
+      font-size: 14px;
+      padding: 7px 10px;
+    }
+
+    .num-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .total-row td {
+      background-color: var(--teal-accent) !important;
+      color: #ffffff !important;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 9px 10px;
+      border-top: 2px solid var(--dark-border);
+      border-bottom: 3px double var(--navy-dark);
+    }
+
+    .summary-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .summary-header {
+      background-color: var(--indigo-med);
+      color: #ffffff;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .rate-row td {
+      background-color: var(--summary-bg);
+      font-weight: 700;
+      padding: 9px 10px;
+    }
+
+    .grand-diamonds td {
+      background-color: var(--teal-accent) !important;
+      color: #ffffff !important;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px;
+      border-top: 2px solid var(--dark-border);
+      border-bottom: 3px double var(--navy-dark);
+    }
+
+    .grand-reais td {
+      background-color: var(--reais-bg) !important;
+      color: var(--navy-dark) !important;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 11px 10px;
+      border-top: 2px solid var(--dark-border);
+      border-bottom: 3px double var(--navy-dark);
+    }
+
+    .chart-box {
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 14px;
+      background: #ffffff;
+    }
+
+    .chart-title {
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--navy-dark);
+      margin-bottom: 10px;
+    }
+
+    .footer-note {
+      padding: 10px 22px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="banner">
+      <h1>PLANEJADOR DE RECURSOS E PACOTES — POKE SIGMA</h1>
+    </div>
+    <div class="subbanner">
+      <span>Escolha os itens nas listas suspensas (campos azuis), deixe em branco o que não quiser usar e digite a cotação do diamante.</span>
+      <button type="button" class="btn-reset" id="btnResetAll">Zerar Simulação</button>
+    </div>
+
+    <div class="main-grid">
+      <div class="categories-col" id="categoriesContainer"></div>
+
+      <div class="summary-col">
+        <div class="summary-card">
+          <div class="summary-header">RESUMO GERAL &amp; CONVERSÃO (R$)</div>
+          <table>
+            <thead>
+              <tr>
+                <th class="left">Categoria</th>
+                <th style="width: 135px;">Total (💎)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody">
+              <tr>
+                <td>Up Level Treinador</td>
+                <td class="num-cell" id="sum-treinador">0 💎</td>
+              </tr>
+              <tr>
+                <td>Up Level Pokemon</td>
+                <td class="num-cell" id="sum-pokemon">0 💎</td>
+              </tr>
+              <tr>
+                <td>Shiny</td>
+                <td class="num-cell" id="sum-shiny">0 💎</td>
+              </tr>
+              <tr>
+                <td>Itens</td>
+                <td class="num-cell" id="sum-itens">0 💎</td>
+              </tr>
+              <tr class="rate-row">
+                <td>Valor de 1 Diamante (R$):</td>
+                <td>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder=""
+                    class="rate-input"
+                    id="diamondRateInput"
+                    aria-label="Valor de 1 Diamante em Reais"
+                  />
+                </td>
+              </tr>
+              <tr class="grand-diamonds">
+                <td>TOTAL GERAL (DIAMANTES)</td>
+                <td class="num-cell" id="grandTotalDiamonds">0 💎</td>
+              </tr>
+              <tr class="grand-reais">
+                <td>TOTAL GERAL (REAIS)</td>
+                <td class="num-cell" id="grandTotalReais">R$ 0,00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">Distribuição de Diamantes por Categoria</div>
+          <canvas id="diamondsChart" height="210"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Simulação temporária na memória do navegador: nada é salvo automaticamente e nenhum arquivo é baixado.
+    </div>
+  </div>
+
+  <script>
+    // Dados da aba Listas_Catalogo
+    const CATALOG = {
+      treinador: {
+        title: "Up Level Treinador",
+        initialRows: 4,
+        items: [
+          { label: "300% XP 7 dias", diamonds: 250 },
+          { label: "300% XP 72h", diamonds: 120 },
+          { label: "300% XP 24h", diamonds: 50 }
+        ]
+      },
+      pokemon: {
+        title: "Up Level Pokemon",
+        initialRows: 4,
+        items: [
+          { label: "300% XP 7 dias", diamonds: 250 },
+          { label: "300% XP 72h", diamonds: 120 },
+          { label: "300% XP 24h", diamonds: 50 }
+        ]
+      },
+      shiny: {
+        title: "Shiny",
+        initialRows: 4,
+        items: [
+          { label: "Shiny 150% 7 dias", diamonds: 120 },
+          { label: "Shiny 150% 72h", diamonds: 65 },
+          { label: "Shiny 150% 24h", diamonds: 25 }
+        ]
+      },
+      itens: {
+        title: "Itens",
+        initialRows: 8,
+        items: [
+          { label: "5.000 Sigma Ball", diamonds: 35 },
+          { label: "20.000 Sigma Ball Supreme", diamonds: 130 },
+          { label: "30 Dungeon", diamonds: 45 },
+          { label: "60 Dungeon Supreme", diamonds: 80 },
+          { label: "300 Prey", diamonds: 55 },
+          { label: "1.000 Prey Supreme", diamonds: 175 },
+          { label: "3 Aprimoramentos", diamonds: 60 }
+        ]
+      }
+    };
+
+    const categoriesContainer = document.getElementById("categoriesContainer");
+    const diamondRateInput = document.getElementById("diamondRateInput");
+    const btnResetAll = document.getElementById("btnResetAll");
+
+    function formatDiamonds(val, withSymbol = false) {
+      const num = Number.isFinite(val) ? Math.round(val) : 0;
+      const formatted = num.toLocaleString("pt-BR");
+      return withSymbol ? `${formatted} 💎` : formatted;
+    }
+
+    function formatReais(val) {
+      const num = Number.isFinite(val) ? val : 0;
+      return num.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function createRowElement(catKey) {
+      const cat = CATALOG[catKey];
+      const tr = document.createElement("tr");
+
+      // Coluna 1: Lista suspensa iniciando em branco ("")
+      const tdSelect = document.createElement("td");
+      const select = document.createElement("select");
+      select.className = "item-select";
+
+      const blankOpt = document.createElement("option");
+      blankOpt.value = "";
+      blankOpt.textContent = "";
+      select.appendChild(blankOpt);
+
+      cat.items.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.label;
+        opt.textContent = `${item.label} (${item.diamonds} 💎)`;
+        opt.dataset.diamonds = String(item.diamonds);
+        select.appendChild(opt);
+      });
+      select.value = "";
+      tdSelect.appendChild(select);
+
+      // Coluna 2: Qtd. (em branco por padrão; se vazio e item escolhido, assume 1)
+      const tdQty = document.createElement("td");
+      const qtyInput = document.createElement("input");
+      qtyInput.type = "number";
+      qtyInput.min = "0";
+      qtyInput.step = "1";
+      qtyInput.placeholder = "";
+      qtyInput.className = "qty-input";
+      tdQty.appendChild(qtyInput);
+
+      // Coluna 3: Valor Unit. (💎)
+      const tdUnit = document.createElement("td");
+      tdUnit.className = "num-cell calc-cell unit-val";
+      tdUnit.textContent = "0";
+
+      // Coluna 4: Subtotal (💎)
+      const tdSubD = document.createElement("td");
+      tdSubD.className = "num-cell calc-cell sub-diamonds";
+      tdSubD.textContent = "0";
+
+      // Coluna 5: Subtotal (R$)
+      const tdSubR = document.createElement("td");
+      tdSubR.className = "num-cell calc-cell sub-reais";
+      tdSubR.textContent = "R$ 0,00";
+
+      select.addEventListener("change", recalculateAll);
+      qtyInput.addEventListener("input", recalculateAll);
+
+      tr.appendChild(tdSelect);
+      tr.appendChild(tdQty);
+      tr.appendChild(tdUnit);
+      tr.appendChild(tdSubD);
+      tr.appendChild(tdSubR);
+
+      return tr;
+    }
+
+    function buildSections() {
+      categoriesContainer.innerHTML = "";
+
+      Object.entries(CATALOG).forEach(([catKey, cat]) => {
+        const card = document.createElement("div");
+        card.className = "section-card";
+        card.dataset.catKey = catKey;
+
+        const header = document.createElement("div");
+        header.className = "section-header";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = cat.title;
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "btn-add-row";
+        addBtn.textContent = "+ Linha";
+        addBtn.addEventListener("click", () => {
+          tbody.appendChild(createRowElement(catKey));
+          recalculateAll();
+        });
+
+        header.appendChild(titleSpan);
+        header.appendChild(addBtn);
+
+        const table = document.createElement("table");
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th class="left">Opção Escolhida (Lista)</th>
+              <th style="width: 72px;">Qtd.</th>
+              <th style="width: 112px;">Valor Unit. (💎)</th>
+              <th style="width: 112px;">Subtotal (💎)</th>
+              <th style="width: 118px;">Subtotal (R$)</th>
+            </tr>
+          </thead>
+        `;
+
+        const tbody = document.createElement("tbody");
+        for (let i = 0; i < cat.initialRows; i++) {
+          tbody.appendChild(createRowElement(catKey));
+        }
+
+        const tfoot = document.createElement("tfoot");
+        tfoot.innerHTML = `
+          <tr class="total-row">
+            <td colspan="3">Total — ${cat.title}</td>
+            <td class="num-cell cat-total-d">0 💎</td>
+            <td class="num-cell cat-total-r">R$ 0,00</td>
+          </tr>
+        `;
+
+        table.appendChild(tbody);
+        table.appendChild(tfoot);
+
+        card.appendChild(header);
+        card.appendChild(table);
+        categoriesContainer.appendChild(card);
+      });
+    }
+
+    // Gráfico de distribuição por categoria
+    const ctx = document.getElementById("diamondsChart").getContext("2d");
+    const diamondsChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["Up Level Treinador", "Up Level Pokemon", "Shiny", "Itens"],
+        datasets: [
+          {
+            label: "Diamantes",
+            data: [0, 0, 0, 0],
+            backgroundColor: ["#334155", "#0f766e", "#2563eb", "#0d9488"],
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              precision: 0
+            },
+            title: {
+              display: true,
+              text: "Diamantes"
+            }
+          }
+        }
+      }
+    });
+
+    function recalculateAll() {
+      const rawRate = diamondRateInput.value.trim();
+      const rate = rawRate === "" ? 0 : Math.max(0, parseFloat(rawRate) || 0);
+
+      const totalsByCat = {
+        treinador: 0,
+        pokemon: 0,
+        shiny: 0,
+        itens: 0
+      };
+
+      document.querySelectorAll(".section-card").forEach((card) => {
+        const catKey = card.dataset.catKey;
+        const cat = CATALOG[catKey];
+        let catDiamonds = 0;
+        let catReais = 0;
+
+        card.querySelectorAll("tbody tr").forEach((tr) => {
+          const select = tr.querySelector("select.item-select");
+          const qtyInput = tr.querySelector("input.qty-input");
+          const unitCell = tr.querySelector(".unit-val");
+          const subDCell = tr.querySelector(".sub-diamonds");
+          const subRCell = tr.querySelector(".sub-reais");
+
+          const selectedLabel = select.value;
+          const foundItem = cat.items.find((it) => it.label === selectedLabel);
+
+          if (!foundItem) {
+            unitCell.textContent = "0";
+            subDCell.textContent = "0";
+            subRCell.textContent = formatReais(0);
+            return;
+          }
+
+          const unitDiamonds = foundItem.diamonds;
+          const rawQty = qtyInput.value.trim();
+          const qty = rawQty === "" ? 1 : Math.max(0, parseFloat(rawQty) || 0);
+
+          const subDiamonds = unitDiamonds * qty;
+          const subReais = subDiamonds * rate;
+
+          catDiamonds += subDiamonds;
+          catReais += subReais;
+
+          unitCell.textContent = formatDiamonds(unitDiamonds, false);
+          subDCell.textContent = formatDiamonds(subDiamonds, false);
+          subRCell.textContent = formatReais(subReais);
+        });
+
+        totalsByCat[catKey] = catDiamonds;
+
+        card.querySelector(".cat-total-d").textContent = formatDiamonds(catDiamonds, true);
+        card.querySelector(".cat-total-r").textContent = formatReais(catReais);
+      });
+
+      document.getElementById("sum-treinador").textContent = formatDiamonds(totalsByCat.treinador, true);
+      document.getElementById("sum-pokemon").textContent = formatDiamonds(totalsByCat.pokemon, true);
+      document.getElementById("sum-shiny").textContent = formatDiamonds(totalsByCat.shiny, true);
+      document.getElementById("sum-itens").textContent = formatDiamonds(totalsByCat.itens, true);
+
+      const grandDiamonds =
+        totalsByCat.treinador +
+        totalsByCat.pokemon +
+        totalsByCat.shiny +
+        totalsByCat.itens;
+      const grandReais = grandDiamonds * rate;
+
+      document.getElementById("grandTotalDiamonds").textContent = formatDiamonds(grandDiamonds, true);
+      document.getElementById("grandTotalReais").textContent = formatReais(grandReais);
+
+      diamondsChart.data.datasets[0].data = [
+        totalsByCat.treinador,
+        totalsByCat.pokemon,
+        totalsByCat.shiny,
+        totalsByCat.itens
+      ];
+      diamondsChart.update();
+    }
+
+    diamondRateInput.addEventListener("input", recalculateAll);
+
+    btnResetAll.addEventListener("click", () => {
+      diamondRateInput.value = "";
+      buildSections();
+      recalculateAll();
+    });
+
+    buildSections();
+    recalculateAll();
+  </script>
+</body>
+</html>
